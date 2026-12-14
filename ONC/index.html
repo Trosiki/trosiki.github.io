@@ -1,0 +1,1865 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ONC — Observatorio Nacional del Catre</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <style>
+    :root {
+      --bg: #FFF7FA;
+      --bg-grad-1: #FFD6E7;
+      --bg-grad-2: #FFE5D9;
+      --bg-grad-3: #E8D7FF;
+      --card: rgba(255, 255, 255, 0.92);
+      --border: #F5D5E0;
+      --text: #5E2342;
+      --muted: #8D5B74;
+      --accent: #C2185B;
+      --accent-soft: #F48FB1;
+      --accent-bg: #FFF0F5;
+      --lav: #CE93D8;
+      --peach: #FFAB91;
+      --lilac: #B39DDB;
+      --gold: #E6A100;
+      --gold-bg: #FFF8E1;
+      --shadow: 0 10px 30px rgba(194, 24, 91, 0.08);
+      --radius: 18px;
+      --radius-sm: 12px;
+      --pill: 9999px;
+      --sidebar-w: 256px;
+    }
+
+    body.office-mode {
+      --bg: #F6F5F8;
+      --bg-grad-1: #E6E2EE;
+      --bg-grad-2: #EAE6EC;
+      --bg-grad-3: #DFE4EC;
+      --card: rgba(255, 255, 255, 0.95);
+      --border: #DDD7E4;
+      --text: #383044;
+      --muted: #6C6378;
+      --accent: #6A5B82;
+      --accent-soft: #A597BA;
+      --accent-bg: #F1EEF6;
+      --shadow: 0 10px 28px rgba(56, 48, 68, 0.07);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body { min-height: 100%; background: var(--bg); color: var(--text); font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif; -webkit-font-smoothing: antialiased; transition: background 0.3s ease, color 0.3s ease; }
+
+    body::before {
+      content: "";
+      position: fixed;
+      inset: 0;
+      z-index: -1;
+      background:
+        radial-gradient(circle at 12% 10%, var(--bg-grad-1) 0%, transparent 42%),
+        radial-gradient(circle at 88% 18%, var(--bg-grad-3) 0%, transparent 40%),
+        radial-gradient(circle at 80% 88%, var(--bg-grad-2) 0%, transparent 44%);
+      opacity: 0.6;
+      pointer-events: none;
+    }
+
+    h1, h2, h3, .serif { font-family: 'Playfair Display', Georgia, serif; }
+
+    /* Layout PC + Móvil */
+    .app-shell { display: flex; min-height: 100vh; }
+
+    .sidebar {
+      width: var(--sidebar-w);
+      position: fixed;
+      top: 0; left: 0; bottom: 0;
+      background: var(--card);
+      backdrop-filter: blur(16px);
+      border-right: 1px solid var(--border);
+      padding: 22px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      z-index: 40;
+      overflow-y: auto;
+    }
+
+    .brand { display: flex; flex-direction: column; gap: 4px; padding: 4px 6px; }
+    .brand-badge {
+      display: inline-flex; align-items: center; gap: 8px;
+      font-family: 'Playfair Display', serif; font-size: 1.35rem; font-weight: 700; color: var(--accent);
+    }
+    .brand-sub { font-size: 0.74rem; color: var(--muted); line-height: 1.3; }
+
+    .nav-list { display: flex; flex-direction: column; gap: 6px; }
+    .nav-btn {
+      width: 100%; border: 1px solid transparent; background: transparent; color: var(--text);
+      font-family: inherit; font-size: 0.88rem; font-weight: 600;
+      padding: 11px 14px; border-radius: var(--radius-sm);
+      display: flex; align-items: center; gap: 10px; cursor: pointer;
+      transition: all 0.2s ease; text-align: left;
+    }
+    .nav-btn:hover { background: var(--accent-bg); border-color: var(--border); }
+    .nav-btn.active {
+      background: linear-gradient(135deg, var(--accent), var(--accent-soft));
+      color: #fff; box-shadow: 0 6px 16px rgba(194, 24, 91, 0.22);
+    }
+    body.office-mode .nav-btn.active { box-shadow: 0 6px 16px rgba(106, 91, 130, 0.22); }
+
+    .sidebar-footer { margin-top: auto; display: flex; flex-direction: column; gap: 8px; padding-top: 12px; border-top: 1px solid var(--border); }
+
+    /* Cabecera móvil y barra inferior móvil */
+    .mobile-header {
+      display: none;
+      position: sticky; top: 0; z-index: 45;
+      background: var(--card); backdrop-filter: blur(14px);
+      border-bottom: 1px solid var(--border);
+      padding: 10px 14px;
+      align-items: center; justify-content: space-between; gap: 8px;
+    }
+    .mobile-nav {
+      display: none;
+      position: fixed; bottom: 0; left: 0; right: 0; z-index: 45;
+      background: var(--card); backdrop-filter: blur(16px);
+      border-top: 1px solid var(--border);
+      padding: 6px 6px calc(6px + env(safe-area-inset-bottom));
+      grid-template-columns: repeat(5, 1fr); gap: 4px;
+    }
+    .m-nav-btn {
+      border: none; background: transparent; color: var(--muted);
+      font-family: inherit; font-size: 0.66rem; font-weight: 700;
+      padding: 6px 2px; border-radius: 10px;
+      display: flex; flex-direction: column; align-items: center; gap: 3px; cursor: pointer;
+    }
+    .m-nav-btn span.ico { font-size: 1.15rem; }
+    .m-nav-btn.active { color: var(--accent); background: var(--accent-bg); }
+
+    /* Contenido principal */
+    .main-content {
+      margin-left: var(--sidebar-w);
+      flex: 1;
+      padding: 24px 28px 40px;
+      max-width: 1320px;
+      width: 100%;
+    }
+
+    @media (max-width: 920px) {
+      .sidebar { display: none; }
+      .mobile-header { display: flex; }
+      .mobile-nav { display: grid; }
+      .main-content { margin-left: 0; padding: 14px 14px 86px; }
+    }
+
+    /* Componentes UI */
+    .section { display: none; animation: fadeIn 0.28s ease; }
+    .section.active { display: block; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
+
+    .page-head {
+      display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between;
+      gap: 12px; margin-bottom: 18px;
+    }
+    .page-title { font-size: clamp(1.4rem, 2.4vw, 1.95rem); line-height: 1.15; }
+    .page-sub { font-size: 0.84rem; color: var(--muted); margin-top: 3px; }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 18px 20px;
+      box-shadow: var(--shadow);
+      margin-bottom: 16px;
+    }
+    .card-title { font-size: 1rem; font-weight: 700; margin-bottom: 12px; display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+
+    .grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+    .grid-4 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+    @media (max-width: 820px) { .grid-2, .grid-3, .grid-4 { grid-template-columns: 1fr; } }
+    @media (min-width: 520px) and (max-width: 820px) { .grid-4 { grid-template-columns: repeat(2, 1fr); } }
+
+    /* Botones e Inputs */
+    .btn {
+      border: 1px solid var(--border); background: #fff; color: var(--text);
+      font-family: inherit; font-size: 0.82rem; font-weight: 700;
+      padding: 9px 14px; border-radius: var(--pill);
+      cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+      transition: all 0.2s ease; white-space: nowrap;
+    }
+    .btn:hover { background: var(--accent-bg); border-color: var(--accent-soft); transform: translateY(-1px); }
+    .btn-primary {
+      background: linear-gradient(135deg, var(--accent), var(--accent-soft));
+      color: #fff; border-color: transparent;
+      box-shadow: 0 6px 16px rgba(194, 24, 91, 0.2);
+    }
+    .btn-primary:hover { filter: brightness(1.04); color: #fff; }
+    .btn-danger { background: #FFF0F2; color: #B71C1C; border-color: #FFCDD2; }
+    .btn-danger:hover { background: #FFEBEE; border-color: #E57373; }
+    .btn-sm { padding: 6px 11px; font-size: 0.76rem; }
+    .btn-pill-active, .btn.active {
+      background: var(--accent); color: #fff; border-color: var(--accent);
+    }
+
+    select, input[type="date"], input[type="text"], input[type="color"] {
+      font-family: inherit; font-size: 0.86rem; color: var(--text);
+      background: #fff; border: 1.5px solid var(--border);
+      border-radius: var(--radius-sm); padding: 8px 12px; outline: none;
+    }
+    select:focus, input:focus { border-color: var(--accent-soft); box-shadow: 0 0 0 3px rgba(244, 143, 177, 0.2); }
+
+    /* Editor Diario */
+    .date-bar {
+      display: flex; flex-wrap: wrap; align-items: center; gap: 8px;
+      margin-bottom: 16px; padding-bottom: 14px; border-bottom: 1px solid var(--border);
+    }
+    .events-grid {
+      display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 12px;
+    }
+    .event-card {
+      background: rgba(255,255,255,0.85); border: 1.5px solid var(--border);
+      border-radius: 16px; padding: 14px; display: flex; flex-direction: column; gap: 10px;
+      transition: border-color 0.2s ease, transform 0.15s ease;
+    }
+    .event-card.has-val { border-color: var(--accent-soft); background: #fff; }
+    .event-card.sex-card { grid-column: span 2; background: linear-gradient(135deg, rgba(255,240,245,0.85), #fff); border-color: var(--accent-soft); }
+    @media (max-width: 680px) { .event-card.sex-card { grid-column: span 1; } }
+
+    .ev-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .ev-title { display: flex; align-items: center; gap: 8px; font-weight: 700; font-size: 0.9rem; }
+    .ev-badge {
+      display: inline-flex; align-items: center; justify-content: center;
+      min-width: 30px; height: 26px; padding: 0 7px; border-radius: 8px;
+      color: #fff; font-size: 0.74rem; font-weight: 800;
+    }
+    .ev-controls { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .counter-btn {
+      min-width: 44px; min-height: 44px; border-radius: 12px;
+      border: 1.5px solid var(--border); background: #fff; color: var(--text);
+      font-size: 1.25rem; font-weight: 800; cursor: pointer;
+      display: inline-flex; align-items: center; justify-content: center;
+      transition: all 0.15s ease;
+    }
+    .counter-btn:hover { background: var(--accent-bg); border-color: var(--accent-soft); }
+    .counter-btn.plus { background: var(--accent); color: #fff; border-color: transparent; }
+    .counter-btn.plus:hover { filter: brightness(1.08); }
+    .counter-val { font-family: 'Playfair Display', serif; font-size: 1.65rem; font-weight: 700; min-width: 36px; text-align: center; }
+
+    .sub-breakdown {
+      font-size: 0.74rem; color: var(--muted); background: var(--accent-bg);
+      padding: 6px 10px; border-radius: 10px; display: flex; justify-content: space-between; gap: 6px; flex-wrap: wrap;
+    }
+
+    /* Toggles de S (Durante el S) */
+    .sex-toggles { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    .toggle-pill {
+      display: inline-flex; align-items: center; gap: 6px;
+      padding: 7px 12px; border-radius: var(--pill);
+      border: 1.5px solid var(--border); background: #fff;
+      font-size: 0.78rem; font-weight: 700; cursor: pointer; user-select: none;
+      transition: all 0.18s ease;
+    }
+    .toggle-pill input { display: none; }
+    .toggle-pill.checked { background: var(--accent-bg); border-color: var(--accent); color: var(--accent); }
+
+    .sex-sessions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 2px; }
+    .session-chip {
+      display: inline-flex; align-items: center; gap: 6px;
+      padding: 4px 10px; border-radius: var(--pill);
+      background: #fff; border: 1px solid var(--border);
+      font-size: 0.74rem; font-weight: 600; color: var(--text);
+    }
+    .session-chip button {
+      border: none; background: transparent; color: var(--accent);
+      font-weight: 800; cursor: pointer; font-size: 0.85rem; padding: 0 2px;
+    }
+
+    .note-row {
+      margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--border);
+      display: flex; flex-wrap: wrap; gap: 10px; align-items: center;
+    }
+    .note-row input[type="text"] { flex: 1; min-width: 220px; }
+
+    /* KPIs */
+    .kpi-card {
+      background: var(--card); border: 1px solid var(--border);
+      border-radius: var(--radius); padding: 15px 16px; box-shadow: var(--shadow);
+    }
+    .kpi-lbl { font-size: 0.72rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted); }
+    .kpi-val { font-family: 'Playfair Display', serif; font-size: 1.85rem; font-weight: 700; color: var(--text); margin: 4px 0; }
+    .kpi-sub { font-size: 0.75rem; color: var(--muted); }
+
+    /* Heatmap estilo GitHub */
+    .hm-scroll { overflow-x: auto; padding-bottom: 8px; }
+    .hm-months {
+      display: grid; grid-template-columns: 32px repeat(53, 1fr); gap: 3px;
+      font-size: 0.7rem; font-weight: 700; color: var(--muted);
+      margin-bottom: 4px; min-width: 740px;
+    }
+    .hm-grid {
+      display: grid; grid-template-columns: 32px repeat(53, 1fr);
+      grid-template-rows: repeat(7, 15px); gap: 3px; min-width: 740px;
+    }
+    .hm-dlbl { font-size: 0.66rem; font-weight: 700; color: var(--muted); display: flex; align-items: center; }
+    .hm-cell {
+      width: 100%; height: 15px; border-radius: 4px; background: #F5E6EC;
+      cursor: pointer; transition: transform 0.14s ease;
+    }
+    body.office-mode .hm-cell { background: #EAE6F0; }
+    .hm-cell:hover { transform: scale(1.38); z-index: 10; box-shadow: 0 2px 8px rgba(0,0,0,0.2); }
+    .hm-cell.empty { background: transparent !important; pointer-events: none; }
+    .hm-cell.selected { outline: 2px solid var(--text); outline-offset: 1px; z-index: 5; }
+    .hm-cell.milestone { box-shadow: 0 0 0 2px var(--gold), 0 0 8px rgba(230, 161, 0, 0.65); z-index: 4; }
+
+    .hm-tooltip {
+      position: fixed; z-index: 200; pointer-events: none;
+      background: rgba(58, 22, 42, 0.96); color: #FFF7FA;
+      padding: 8px 12px; border-radius: 10px; font-size: 0.75rem; line-height: 1.4;
+      box-shadow: 0 10px 24px rgba(0,0,0,0.25); opacity: 0; transition: opacity 0.12s ease; max-width: 260px;
+    }
+
+    /* Charts & Tables */
+    .chart-wrap { position: relative; width: 100%; height: 270px; }
+    .chart-wrap-sm { height: 220px; }
+    .empty-banner {
+      background: var(--accent-bg); border: 1px dashed var(--accent-soft);
+      border-radius: var(--radius-sm); padding: 14px 16px;
+      font-size: 0.84rem; color: var(--text); margin-bottom: 16px;
+      display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+    }
+
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.82rem; }
+    th { text-align: left; padding: 9px 10px; background: var(--accent-bg); color: var(--text); font-weight: 800; border-bottom: 1.5px solid var(--border); }
+    td { padding: 8px 10px; border-bottom: 1px solid var(--border); color: var(--muted); vertical-align: middle; }
+    tr:hover td { background: rgba(255, 240, 245, 0.45); }
+
+    /* Dropzone */
+    .dropzone {
+      border: 2px dashed var(--accent-soft); border-radius: var(--radius);
+      padding: 22px; text-align: center; background: var(--accent-bg);
+      cursor: pointer; transition: all 0.2s ease;
+    }
+    .dropzone.dragover { background: #FFE0EC; border-color: var(--accent); transform: scale(1.01); }
+
+    /* Color swatches */
+    .swatches { display: flex; gap: 6px; flex-wrap: wrap; }
+    .swatch {
+      width: 26px; height: 26px; border-radius: 50%; border: 2px solid transparent;
+      cursor: pointer; transition: transform 0.15s ease;
+    }
+    .swatch.active { border-color: var(--text); transform: scale(1.15); }
+
+    /* Toast */
+    .toast-box {
+      position: fixed; bottom: 22px; right: 22px; z-index: 300;
+      display: flex; flex-direction: column; gap: 8px; pointer-events: none;
+    }
+    @media (max-width: 920px) { .toast-box { bottom: 78px; right: 12px; left: 12px; } }
+    .toast {
+      background: var(--text); color: #fff; padding: 11px 16px; border-radius: 12px;
+      font-size: 0.82rem; font-weight: 600; box-shadow: 0 10px 25px rgba(0,0,0,0.22);
+      animation: slideUp 0.25s ease; pointer-events: auto;
+    }
+    @keyframes slideUp { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: translateY(0); } }
+  </style>
+</head>
+<body>
+
+  <!-- Cabecera Móvil -->
+  <header class="mobile-header">
+    <div>
+      <div class="brand-badge" style="font-size:1.05rem;" id="mBrandTitle">ONC</div>
+      <div style="font-size:0.68rem; color:var(--muted);" id="mBrandSub">Observatorio Nacional del Catre</div>
+    </div>
+    <div style="display:flex; align-items:center; gap:6px;">
+      <select id="mYearSelect" aria-label="Año"></select>
+      <button class="btn btn-sm" id="mOfficeBtn">💼</button>
+    </div>
+  </header>
+
+  <div class="app-shell">
+    <!-- Barra Lateral PC -->
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="brand-badge" id="sBrandTitle">🌸 ONC</div>
+        <div class="brand-sub" id="sBrandSub">Observatorio Nacional del Catre<br>Sistema Oficial de Registro y Estadística Íntima</div>
+      </div>
+
+      <div style="display:flex; align-items:center; justify-content:space-between; gap:8px;">
+        <span style="font-size:0.76rem; font-weight:700; color:var(--muted);">Año activo:</span>
+        <select id="sYearSelect" style="flex:1;"></select>
+      </div>
+
+      <nav class="nav-list">
+        <button class="nav-btn active" data-sec="panel"><span>📅</span> <span data-i18n="nav_panel">Panel Principal</span></button>
+        <button class="nav-btn" data-sec="tendencias"><span>📈</span> <span data-i18n="nav_tend">Tendencias</span></button>
+        <button class="nav-btn" data-sec="patrones"><span>🧭</span> <span data-i18n="nav_pat">Patrones y Rachas</span></button>
+        <button class="nav-btn" data-sec="proyecciones"><span>🔮</span> <span data-i18n="nav_proy">Proyecciones</span></button>
+        <button class="nav-btn" data-sec="gestion"><span>⚙️</span> <span data-i18n="nav_gest">Gestión y Guardado</span></button>
+      </nav>
+
+      <div class="sidebar-footer">
+        <button class="btn" id="sOfficeBtn">💼 Modo Oficina</button>
+        <div style="display:flex; gap:6px;">
+          <button class="btn btn-sm" style="flex:1;" onclick="exportJSON()">⬇️ Exportar</button>
+          <button class="btn btn-sm" style="flex:1;" onclick="switchSection('gestion')">⬆️ Importar</button>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Contenido Principal -->
+    <main class="main-content">
+
+      <!-- SECCIÓN 1: PANEL PRINCIPAL -->
+      <section class="section active" id="sec-panel">
+        <div class="page-head">
+          <div>
+            <h1 class="page-title" id="panelHeading">Observatorio Nacional del Catre</h1>
+            <p class="page-sub" id="panelSub">Registro diario, contadores táctiles y mapa de calor anual</p>
+          </div>
+          <span class="btn btn-sm" style="pointer-events:none;" id="yearBadge">Año 2026</span>
+        </div>
+
+        <div id="emptyNotice" class="empty-banner" style="display:none;">
+          <span>✨ Aún no hay registros en este año — añade tu primer evento abajo o importa tu archivo JSON desde <strong>Gestión y Guardado</strong>.</span>
+          <button class="btn btn-sm btn-primary" onclick="switchSection('gestion')">Ir a Importar JSON</button>
+        </div>
+
+        <!-- Editor Rápido del Día -->
+        <div class="card" id="dailyEditorCard">
+          <div class="date-bar">
+            <strong style="font-size:0.9rem;">📅 Fecha:</strong>
+            <button class="btn btn-sm" onclick="shiftDate(-1)">◀</button>
+            <input type="date" id="activeDateInput" />
+            <button class="btn btn-sm" onclick="shiftDate(1)">▶</button>
+            <button class="btn btn-sm" onclick="setToday()">Hoy</button>
+            <button class="btn btn-sm" onclick="setYesterday()">Ayer</button>
+            <span id="activeDatePretty" style="margin-left:auto; font-size:0.82rem; font-weight:700; color:var(--accent);"></span>
+          </div>
+
+          <div class="events-grid" id="eventsEditorGrid"></div>
+
+          <div class="note-row">
+            <input type="text" id="dayNoteInput" placeholder="Nota opcional del día (ej. ocasión especial, contexto...)" />
+            <label class="toggle-pill" id="milestonePill">
+              <input type="checkbox" id="dayMilestoneCheck" />
+              <span>⭐ Marcar como Hito especial</span>
+            </label>
+          </div>
+        </div>
+
+        <!-- KPIs del Año -->
+        <div class="grid-4" style="margin-bottom:16px;" id="panelKpis"></div>
+
+        <!-- Mapa de Calor -->
+        <div class="card">
+          <div class="card-title">
+            <span id="hmTitle">Mapa de Calor Anual</span>
+            <div style="display:flex; gap:6px; flex-wrap:wrap;" id="hmFilterBtns">
+              <button class="btn btn-sm active" data-hm="all" onclick="setHmFilter('all', this)">Todos</button>
+              <button class="btn btn-sm" data-hm="partner" onclick="setHmFilter('partner', this)" data-i18n="hm_partner">Solo pareja</button>
+              <button class="btn btn-sm" data-hm="S" onclick="setHmFilter('S', this)" data-i18n="hm_S">Solo Sexo (S)</button>
+              <button class="btn btn-sm" data-hm="P" onclick="setHmFilter('P', this)" data-i18n="hm_P">Solo Individual (P)</button>
+            </div>
+          </div>
+          <div class="hm-scroll">
+            <div class="hm-months" id="hmMonths"></div>
+            <div class="hm-grid" id="hmGrid"></div>
+          </div>
+          <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-top:10px; font-size:0.74rem; color:var(--muted);">
+            <div style="display:flex; align-items:center; gap:5px;">
+              <span>Menos</span>
+              <span style="width:12px;height:12px;border-radius:3px;background:#F5E6EC;display:inline-block;"></span>
+              <span style="width:12px;height:12px;border-radius:3px;background:#F8BBD0;display:inline-block;"></span>
+              <span style="width:12px;height:12px;border-radius:3px;background:#F48FB1;display:inline-block;"></span>
+              <span style="width:12px;height:12px;border-radius:3px;background:#EC407A;display:inline-block;"></span>
+              <span style="width:12px;height:12px;border-radius:3px;background:#C2185B;display:inline-block;"></span>
+              <span>Más</span>
+            </div>
+            <span>💡 Haz clic en cualquier día para editarlo arriba · ⭐ Borde dorado = Hito</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- SECCIÓN 2: TENDENCIAS -->
+      <section class="section" id="sec-tendencias">
+        <div class="page-head">
+          <div>
+            <h1 class="page-title">Tendencias y Distribución</h1>
+            <p class="page-sub">Evolución mensual, desglose por tipo de acto y análisis "Durante el S"</p>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-title">
+            <span>Evolución Mensual (Ene – Dic)</span>
+            <div style="display:flex; gap:6px;">
+              <button class="btn btn-sm active" id="btnTrendAll" onclick="setTrendMode('all')">Todos los actos</button>
+              <button class="btn btn-sm" id="btnTrendPartner" onclick="setTrendMode('partner')" data-i18n="trend_partner">Solo actividad en pareja</button>
+            </div>
+          </div>
+          <div class="chart-wrap"><canvas id="chartMonthly"></canvas></div>
+        </div>
+
+        <div class="grid-2">
+          <div class="card">
+            <div class="card-title">Distribución por Tipo de Acto</div>
+            <div class="chart-wrap chart-wrap-sm"><canvas id="chartDist"></canvas></div>
+          </div>
+          <div class="card">
+            <div class="card-title" id="mcChartTitle">M y C: "Durante el S" vs. Independiente</div>
+            <div class="chart-wrap chart-wrap-sm"><canvas id="chartMC"></canvas></div>
+          </div>
+        </div>
+
+        <div class="grid-2">
+          <div class="card">
+            <div class="card-title" id="sexPrelimTitle">Desglose de Sesiones de Sexo (S)</div>
+            <div class="chart-wrap chart-wrap-sm"><canvas id="chartSexPrelim"></canvas></div>
+          </div>
+          <div class="card">
+            <div class="card-title" id="partnerVsIndTitle">Comparativa Pareja vs. Individual</div>
+            <div class="chart-wrap chart-wrap-sm"><canvas id="chartPartnerInd"></canvas></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- SECCIÓN 3: PATRONES Y RACHAS -->
+      <section class="section" id="sec-patrones">
+        <div class="page-head">
+          <div>
+            <h1 class="page-title">Patrones Temporales y Rachas</h1>
+            <p class="page-sub">Probabilidades empíricas por día de semana, día del mes e intervalos</p>
+          </div>
+        </div>
+
+        <div class="grid-2">
+          <div class="card">
+            <div class="card-title">Probabilidad por Día de la Semana (%)</div>
+            <div class="chart-wrap"><canvas id="chartDow"></canvas></div>
+          </div>
+          <div class="card">
+            <div class="card-title">Probabilidad por Tercios del Mes (%)</div>
+            <div class="chart-wrap"><canvas id="chartThirds"></canvas></div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-title">Probabilidad según Día del Mes (1 al 31)</div>
+          <div class="chart-wrap chart-wrap-sm"><canvas id="chartDom"></canvas></div>
+        </div>
+
+        <div class="grid-2">
+          <div class="card">
+            <div class="card-title" id="histTitle">Histograma de Intervalos entre Coitos (S)</div>
+            <div class="chart-wrap chart-wrap-sm"><canvas id="chartIntervals"></canvas></div>
+          </div>
+          <div class="card">
+            <div class="card-title">Indicadores de Rachas y Sequías</div>
+            <div id="streaksBox" style="display:flex; flex-direction:column; gap:10px; font-size:0.84rem;"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- SECCIÓN 4: PROYECCIONES -->
+      <section class="section" id="sec-proyecciones">
+        <div class="page-head">
+          <div>
+            <h1 class="page-title">Proyecciones Probabilísticas</h1>
+            <p class="page-sub">Modelo de Poisson basado en la tasa observada del año seleccionado</p>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-title">
+            <span id="eoyTitle">Predicción hasta Fin de Año</span>
+            <span class="btn btn-sm" style="pointer-events:none;" id="eoyDaysBadge">0 días restantes</span>
+          </div>
+          <div class="grid-2">
+            <div class="chart-wrap chart-wrap-sm"><canvas id="chartEoy"></canvas></div>
+            <div class="table-wrap">
+              <table>
+                <thead><tr><th>Tipo</th><th>Esperado (λ)</th><th>P(≥ 1 vez)</th></tr></thead>
+                <tbody id="eoyTableBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-title">
+            <span id="nextYearTitle">Proyección Próximo Año (365 días)</span>
+            <div style="display:flex; gap:6px; flex-wrap:wrap;">
+              <button class="btn btn-sm active" onclick="setScenario('base', this)">Histórico puro</button>
+              <button class="btn btn-sm" onclick="setScenario('conservative', this)">Conservador (-30% pareja)</button>
+              <button class="btn btn-sm" onclick="setScenario('optimistic', this)">Optimista (+25% pareja)</button>
+            </div>
+          </div>
+          <div class="grid-2">
+            <div class="chart-wrap"><canvas id="chartNextYear"></canvas></div>
+            <div class="table-wrap">
+              <table>
+                <thead><tr><th>Tipo</th><th>Anual est.</th><th>Media / Trimestre</th></tr></thead>
+                <tbody id="nextYearTableBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- SECCIÓN 5: GESTIÓN Y GUARDADO -->
+      <section class="section" id="sec-gestion">
+        <div class="page-head">
+          <div>
+            <h1 class="page-title">Gestión, Tipos de Eventos y Guardado</h1>
+            <p class="page-sub">Modo Save (JSON), personalización de categorías e historial filtrable</p>
+          </div>
+        </div>
+
+        <!-- Modo Save JSON -->
+        <div class="card">
+          <div class="card-title">💾 Modo Save — Exportar e Importar JSON</div>
+          <div class="grid-2">
+            <div style="display:flex; flex-direction:column; gap:10px;">
+              <p style="font-size:0.83rem; color:var(--muted);">Guarda una copia de seguridad completa de tus tipos de eventos, registros diarios, detalles de S y notas en formato JSON.</p>
+              <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                <button class="btn btn-primary" onclick="exportJSON()">⬇️ Exportar Archivo JSON</button>
+                <button class="btn btn-danger" id="btnClearAll" onclick="handleClearAll()">🗑️ Vaciar todos los datos</button>
+              </div>
+            </div>
+            <div>
+              <div style="display:flex; gap:12px; margin-bottom:8px; font-size:0.8rem; font-weight:700;">
+                <label style="cursor:pointer;"><input type="radio" name="importMode" value="replace" checked /> Reemplazar todo</label>
+                <label style="cursor:pointer;"><input type="radio" name="importMode" value="merge" /> Fusionar con actuales</label>
+              </div>
+              <div class="dropzone" id="dropzone">
+                <div style="font-size:1.4rem; margin-bottom:4px;">📂</div>
+                <div style="font-size:0.84rem; font-weight:700;">Arrastra tu archivo .json aquí o haz clic</div>
+                <div style="font-size:0.74rem; color:var(--muted); margin-top:2px;">Compatible con el esquema oficial ONC v1.0</div>
+                <input type="file" id="jsonFileInput" accept=".json,application/json" style="display:none;" />
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Gestor de Tipos de Eventos -->
+        <div class="card">
+          <div class="card-title">🏷️ Gestor de Tipos de Eventos</div>
+          <form id="newTypeForm" class="grid-4" style="align-items:end; margin-bottom:16px;">
+            <div>
+              <label style="font-size:0.74rem; font-weight:700; display:block; margin-bottom:4px;">ID / Sigla (ej. J, B+)</label>
+              <input type="text" id="ntId" maxlength="5" required style="width:100%;" placeholder="Ej. T" />
+            </div>
+            <div>
+              <label style="font-size:0.74rem; font-weight:700; display:block; margin-bottom:4px;">Nombre</label>
+              <input type="text" id="ntName" required style="width:100%;" placeholder="Ej. Trío / Juguetes" />
+            </div>
+            <div>
+              <label style="font-size:0.74rem; font-weight:700; display:block; margin-bottom:4px;">Nombre Modo Oficina</label>
+              <input type="text" id="ntOffice" style="width:100%;" placeholder="Ej. Proyecto T" />
+            </div>
+            <div>
+              <label style="font-size:0.74rem; font-weight:700; display:block; margin-bottom:4px;">Icono (emoji)</label>
+              <input type="text" id="ntIcon" maxlength="4" value="✨" style="width:100%;" />
+            </div>
+            <div style="grid-column: span 2;">
+              <label style="font-size:0.74rem; font-weight:700; display:block; margin-bottom:4px;">Color pastel</label>
+              <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
+                <div class="swatches" id="colorSwatches"></div>
+                <input type="color" id="ntColor" value="#F48FB1" style="padding:2px; width:40px; height:32px;" />
+              </div>
+            </div>
+            <div>
+              <label class="toggle-pill checked" id="ntPartnerPill" style="width:100%; justify-content:center;">
+                <input type="checkbox" id="ntPartner" checked />
+                <span>👥 Actividad en pareja</span>
+              </label>
+            </div>
+            <div>
+              <button type="submit" class="btn btn-primary" style="width:100%;">+ Crear Tipo</button>
+            </div>
+          </form>
+
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Sigla</th><th>Nombre</th><th>Modo Oficina</th><th>Ámbito</th><th>Color</th><th>Acciones</th></tr></thead>
+              <tbody id="typesTableBody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Historial Filtrable -->
+        <div class="card">
+          <div class="card-title">
+            <span>📜 Historial de Registros</span>
+            <div style="display:flex; gap:8px; flex-wrap:wrap;">
+              <input type="text" id="histSearch" placeholder="Buscar fecha o nota..." style="padding:6px 12px; font-size:0.8rem;" />
+              <select id="histTypeFilter" style="padding:6px 10px; font-size:0.8rem;"></select>
+              <label class="toggle-pill" id="histMilestonePill" style="padding:6px 10px;">
+                <input type="checkbox" id="histMilestoneOnly" />
+                <span>⭐ Solo Hitos</span>
+              </label>
+            </div>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Fecha</th><th>Actos</th><th>Nota</th><th>Acción</th></tr></thead>
+              <tbody id="historyTableBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+    </main>
+  </div>
+
+  <!-- Navegación Inferior Móvil -->
+  <nav class="mobile-nav">
+    <button class="m-nav-btn active" data-sec="panel"><span class="ico">📅</span><span>Panel</span></button>
+    <button class="m-nav-btn" data-sec="tendencias"><span class="ico">📈</span><span>Tendencias</span></button>
+    <button class="m-nav-btn" data-sec="patrones"><span class="ico">🧭</span><span>Patrones</span></button>
+    <button class="m-nav-btn" data-sec="proyecciones"><span class="ico">🔮</span><span>Proyec.</span></button>
+    <button class="m-nav-btn" data-sec="gestion"><span class="ico">⚙️</span><span>Gestión</span></button>
+  </nav>
+
+  <!-- Tooltip Heatmap & Toasts -->
+  <div class="hm-tooltip" id="hmTooltip"></div>
+  <div class="toast-box" id="toastBox"></div>
+
+  <script>
+    // =========================================================================
+    // 1. CONSTANTES Y ESTADO INICIAL (EN BLANCO)
+    // =========================================================================
+    const STORAGE_KEY = "onc_app_state_v1";
+    const CORE_IDS = ["P", "S", "M", "C"];
+    const MONTHS_ES = ["Ene", "Feb", "Mar", "Abr", "May", "Jun", "Jul", "Ago", "Sep", "Oct", "Nov", "Dic"];
+    const DAYS_ES = ["Dom", "Lun", "Mar", "Mié", "Jue", "Vie", "Sáb"];
+    const DAYS_MON = ["Lun", "Mar", "Mié", "Jue", "Vie", "Sáb", "Dom"];
+    const PASTEL_SWATCHES = ["#F48FB1", "#C2185B", "#CE93D8", "#FFAB91", "#B39DDB", "#F8BBD0", "#80CBC4", "#90CAF9", "#FFD54F"];
+
+    const DEFAULT_TYPES = [
+      { id: "P",  name: "Paja",            officeName: "Trabajo Autónomo",    color: "#F48FB1", isPartner: false, isCore: true,  icon: "✋" },
+      { id: "S",  name: "Sexo",            officeName: "Reunión Presencial",  color: "#C2185B", isPartner: true,  isCore: true,  icon: "❤️" },
+      { id: "M",  name: "Mamada",          officeName: "Revisión Oral",       color: "#CE93D8", isPartner: true,  isCore: true,  icon: "💋" },
+      { id: "C",  name: "Cunnilingus",     officeName: "Auditoría Táctil",    color: "#FFAB91", isPartner: true,  isCore: true,  icon: "🌸" },
+      { id: "P+", name: "Paja por pareja", officeName: "Asistencia Externa",  color: "#B39DDB", isPartner: true,  isCore: false, icon: "🤝" },
+      { id: "V",  name: "Voyeur",          officeName: "Presentación Visual", color: "#F8BBD0", isPartner: true,  isCore: false, icon: "👁️" }
+    ];
+
+    function getLocalTodayISO() {
+      const d = new Date();
+      const y = d.getFullYear();
+      const m = String(d.getMonth() + 1).padStart(2, "0");
+      const day = String(d.getDate()).padStart(2, "0");
+      return `${y}-${m}-${day}`;
+    }
+
+    let state = {
+      officeMode: false,
+      eventTypes: structuredClone(DEFAULT_TYPES),
+      records: {}
+    };
+
+    let activeSection = "panel";
+    let selectedYear = new Date().getFullYear();
+    let activeDate = getLocalTodayISO();
+    let hmFilter = "all";
+    let trendMode = "all";
+    let projScenario = "base";
+    let sexToggleM = false;
+    let sexToggleC = false;
+    let clearConfirmPending = false;
+    let clearTimer = null;
+    const charts = {};
+
+    // =========================================================================
+    // 2. PERSISTENCIA Y HELPERS
+    // =========================================================================
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed && typeof parsed === "object") {
+            state.officeMode = Boolean(parsed.officeMode);
+            if (Array.isArray(parsed.eventTypes) && parsed.eventTypes.length) {
+              state.eventTypes = parsed.eventTypes;
+            }
+            if (parsed.records && typeof parsed.records === "object") {
+              state.records = parsed.records;
+            }
+          }
+        }
+      } catch (e) { console.error("Error leyendo localStorage:", e); }
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch (e) { console.error("Error guardando localStorage:", e); }
+    }
+
+    function showToast(msg) {
+      const box = document.getElementById("toastBox");
+      const el = document.createElement("div");
+      el.className = "toast";
+      el.textContent = msg;
+      box.appendChild(el);
+      setTimeout(() => { el.style.opacity = "0"; el.style.transition = "opacity 0.3s"; setTimeout(() => el.remove(), 300); }, 3200);
+    }
+
+    function getTypeLabel(t) {
+      if (!t) return "";
+      return state.officeMode ? (t.officeName || `Proyecto ${t.id}`) : t.name;
+    }
+
+    function getTypeById(id) {
+      return state.eventTypes.find(t => t.id === id);
+    }
+
+    function txt(normal, office) {
+      return state.officeMode ? office : normal;
+    }
+
+    function isLeapYear(y) {
+      return (y % 4 === 0 && y % 100 !== 0) || (y % 400 === 0);
+    }
+
+    function getRecord(dateStr) {
+      const r = state.records[dateStr];
+      if (!r) return { counts: {}, sexDetails: [], note: "", milestone: false };
+      return {
+        counts: { ...(r.counts || {}) },
+        sexDetails: Array.isArray(r.sexDetails) ? r.sexDetails.map(d => ({ withM: !!d.withM, withC: !!d.withC })) : [],
+        note: r.note || "",
+        milestone: !!r.milestone
+      };
+    }
+
+    function setRecord(dateStr, rec) {
+      // Limpiar ceros
+      const cleanCounts = {};
+      Object.entries(rec.counts || {}).forEach(([k, v]) => {
+        if (v > 0) cleanCounts[k] = v;
+      });
+      const hasAny = Object.keys(cleanCounts).length > 0 || (rec.note && rec.note.trim() !== "") || rec.milestone;
+      if (!hasAny) {
+        delete state.records[dateStr];
+      } else {
+        state.records[dateStr] = {
+          counts: cleanCounts,
+          sexDetails: rec.sexDetails || [],
+          note: (rec.note || "").trim(),
+          milestone: !!rec.milestone
+        };
+      }
+      saveState();
+    }
+
+    function getYearRecords(year) {
+      const prefix = `${year}-`;
+      const out = {};
+      Object.entries(state.records).forEach(([k, v]) => {
+        if (k.startsWith(prefix)) out[k] = v;
+      });
+      return out;
+    }
+
+    function getAvailableYears() {
+      const cur = new Date().getFullYear();
+      const set = new Set([cur, cur + 1]);
+      Object.keys(state.records).forEach(d => {
+        const y = parseInt(d.slice(0, 4), 10);
+        if (!isNaN(y)) set.add(y);
+      });
+      return Array.from(set).sort((a, b) => a - b);
+    }
+
+    function destroyChart(key) {
+      if (charts[key]) {
+        charts[key].destroy();
+        delete charts[key];
+      }
+    }
+
+    // =========================================================================
+    // 3. MODO OFICINA Y NAVEGACIÓN
+    // =========================================================================
+    function applyOfficeMode() {
+      document.body.classList.toggle("office-mode", state.officeMode);
+      const isOff = state.officeMode;
+      document.title = isOff ? "ONC — Oficina Nacional de Control" : "ONC — Observatorio Nacional del Catre";
+      document.getElementById("sBrandTitle").textContent = isOff ? "💼 ONC" : "🌸 ONC";
+      document.getElementById("sBrandSub").innerHTML = isOff
+        ? "Oficina Nacional de Control<br>Panel Interno de Productividad Operativa"
+        : "Observatorio Nacional del Catre<br>Sistema Oficial de Registro y Estadística Íntima";
+      document.getElementById("mBrandTitle").textContent = isOff ? "💼 ONC" : "🌸 ONC";
+      document.getElementById("mBrandSub").textContent = isOff ? "Oficina Nacional de Control" : "Observatorio Nacional del Catre";
+      document.getElementById("sOfficeBtn").textContent = isOff ? "🌸 Modo Normal" : "💼 Modo Oficina";
+      document.getElementById("mOfficeBtn").textContent = isOff ? "🌸" : "💼";
+      document.getElementById("panelHeading").textContent = isOff ? "Oficina Nacional de Control" : "Observatorio Nacional del Catre";
+      document.getElementById("panelSub").textContent = isOff
+        ? "Panel interno de productividad operativa y mapa anual"
+        : "Registro diario, contadores táctiles y mapa de calor anual";
+
+      document.querySelector('[data-i18n="hm_partner"]').textContent = txt("Solo pareja", "Solo equipo");
+      document.querySelector('[data-i18n="hm_S"]').textContent = txt("Solo Sexo (S)", "Solo Reunión (S)");
+      document.querySelector('[data-i18n="hm_P"]').textContent = txt("Solo Individual (P)", "Solo Autónomo (P)");
+      document.querySelector('[data-i18n="trend_partner"]').textContent = txt("Solo actividad en pareja", "Solo trabajo en equipo");
+      document.getElementById("mcChartTitle").textContent = txt('M y C: "Durante el S" vs. Independiente', 'M y C: "En Reunión" vs. Independiente');
+      document.getElementById("sexPrelimTitle").textContent = txt("Desglose de Sesiones de Sexo (S)", "Desglose de Reuniones Presenciales (S)");
+      document.getElementById("partnerVsIndTitle").textContent = txt("Comparativa Pareja vs. Individual", "Comparativa Equipo vs. Autónomo");
+      document.getElementById("histTitle").textContent = txt("Histograma de Intervalos entre Coitos (S)", "Histograma de Intervalos entre Reuniones (S)");
+    }
+
+    function toggleOfficeMode() {
+      state.officeMode = !state.officeMode;
+      saveState();
+      applyOfficeMode();
+      renderAll();
+    }
+
+    function switchSection(sec) {
+      activeSection = sec;
+      document.querySelectorAll(".section").forEach(s => s.classList.toggle("active", s.id === `sec-${sec}`));
+      document.querySelectorAll(".nav-btn, .m-nav-btn").forEach(b => b.classList.toggle("active", b.dataset.sec === sec));
+      renderActiveSection();
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
+    function populateYearSelectors() {
+      const years = getAvailableYears();
+      if (!years.includes(selectedYear)) selectedYear = years[years.length - 1];
+      ["sYearSelect", "mYearSelect"].forEach(id => {
+        const sel = document.getElementById(id);
+        sel.innerHTML = years.map(y => `<option value="${y}" ${y === selectedYear ? "selected" : ""}>${y}</option>`).join("");
+      });
+      document.getElementById("yearBadge").textContent = `Año ${selectedYear}`;
+    }
+
+    // =========================================================================
+    // 4. LÓGICA HÍBRIDA DEL EDITOR DIARIO
+    // =========================================================================
+    function setActiveDate(dateStr) {
+      activeDate = dateStr;
+      document.getElementById("activeDateInput").value = activeDate;
+      const d = new Date(activeDate + "T12:00:00");
+      document.getElementById("activeDatePretty").textContent = `${DAYS_ES[d.getDay()]}, ${d.getDate()} ${MONTHS_ES[d.getMonth()]} ${d.getFullYear()}`;
+      const y = d.getFullYear();
+      if (y !== selectedYear) {
+        selectedYear = y;
+        populateYearSelectors();
+      }
+      renderDailyEditor();
+      renderHeatmap();
+    }
+
+    function shiftDate(delta) {
+      const d = new Date(activeDate + "T12:00:00");
+      d.setDate(d.getDate() + delta);
+      const iso = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+      setActiveDate(iso);
+    }
+
+    function setToday() { setActiveDate(getLocalTodayISO()); }
+    function setYesterday() {
+      const d = new Date();
+      d.setDate(d.getDate() - 1);
+      setActiveDate(`${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`);
+    }
+
+    function addEvent(id) {
+      const rec = getRecord(activeDate);
+      if (id === "S") {
+        rec.counts.S = (rec.counts.S || 0) + 1;
+        if (sexToggleM) rec.counts.M = (rec.counts.M || 0) + 1;
+        if (sexToggleC) rec.counts.C = (rec.counts.C || 0) + 1;
+        rec.sexDetails.push({ withM: sexToggleM, withC: sexToggleC });
+        sexToggleM = false;
+        sexToggleC = false;
+      } else {
+        rec.counts[id] = (rec.counts[id] || 0) + 1;
+      }
+      setRecord(activeDate, rec);
+      renderPanel();
+    }
+
+    function decEvent(id) {
+      const rec = getRecord(activeDate);
+      const cur = rec.counts[id] || 0;
+      if (cur <= 0) return;
+
+      if (id === "S") {
+        rec.counts.S = cur - 1;
+        if (rec.sexDetails.length > 0) {
+          const removed = rec.sexDetails.pop();
+          if (removed.withM && (rec.counts.M || 0) > 0) rec.counts.M -= 1;
+          if (removed.withC && (rec.counts.C || 0) > 0) rec.counts.C -= 1;
+        }
+      } else if (id === "M") {
+        rec.counts.M = cur - 1;
+        const mDur = rec.sexDetails.filter(d => d.withM).length;
+        if (rec.counts.M < mDur) {
+          for (let i = rec.sexDetails.length - 1; i >= 0; i--) {
+            if (rec.sexDetails[i].withM) { rec.sexDetails[i].withM = false; break; }
+          }
+        }
+      } else if (id === "C") {
+        rec.counts.C = cur - 1;
+        const cDur = rec.sexDetails.filter(d => d.withC).length;
+        if (rec.counts.C < cDur) {
+          for (let i = rec.sexDetails.length - 1; i >= 0; i--) {
+            if (rec.sexDetails[i].withC) { rec.sexDetails[i].withC = false; break; }
+          }
+        }
+      } else {
+        rec.counts[id] = cur - 1;
+      }
+      setRecord(activeDate, rec);
+      renderPanel();
+    }
+
+    function removeSexSession(idx) {
+      const rec = getRecord(activeDate);
+      if (idx < 0 || idx >= rec.sexDetails.length) return;
+      const [removed] = rec.sexDetails.splice(idx, 1);
+      rec.counts.S = Math.max(0, (rec.counts.S || 0) - 1);
+      if (removed.withM && (rec.counts.M || 0) > 0) rec.counts.M -= 1;
+      if (removed.withC && (rec.counts.C || 0) > 0) rec.counts.C -= 1;
+      setRecord(activeDate, rec);
+      renderPanel();
+    }
+
+    function renderDailyEditor() {
+      const rec = getRecord(activeDate);
+      const grid = document.getElementById("eventsEditorGrid");
+      const mDur = rec.sexDetails.filter(d => d.withM).length;
+      const cDur = rec.sexDetails.filter(d => d.withC).length;
+      const mSolo = Math.max(0, (rec.counts.M || 0) - mDur);
+      const cSolo = Math.max(0, (rec.counts.C || 0) - cDur);
+      const durLabel = txt("Durante el S", "En Reunión");
+
+      // Ordenar para que S aparezca primero o destacado
+      const ordered = [...state.eventTypes];
+      grid.innerHTML = ordered.map(t => {
+        const val = rec.counts[t.id] || 0;
+        if (t.id === "S") {
+          const sessionsHtml = rec.sexDetails.map((d, i) => {
+            let tag = txt("solo S", "solo S");
+            if (d.withM && d.withC) tag = "con M + C";
+            else if (d.withM) tag = "con M";
+            else if (d.withC) tag = "con C";
+            return `<span class="session-chip">S #${i + 1} · ${tag} <button onclick="removeSexSession(${i})" title="Eliminar sesión">×</button></span>`;
+          }).join("");
+
+          return `
+            <div class="event-card sex-card ${val > 0 ? "has-val" : ""}">
+              <div class="ev-head">
+                <div class="ev-title">
+                  <span class="ev-badge" style="background:${t.color}">${t.id}</span>
+                  <span>${t.icon || ""} ${getTypeLabel(t)}</span>
+                </div>
+                <span style="font-size:0.72rem; color:var(--muted);">${txt("Incluye preliminares opcionales", "Con métricas vinculadas")}</span>
+              </div>
+              <div class="sex-toggles">
+                <label class="toggle-pill ${sexToggleM ? "checked" : ""}" onclick="sexToggleM=!sexToggleM; renderDailyEditor();">
+                  <span>${sexToggleM ? "☑" : "☐"} ${txt("Incluyó Mamada (M)", "Incluyó Revisión Oral (M)")}</span>
+                </label>
+                <label class="toggle-pill ${sexToggleC ? "checked" : ""}" onclick="sexToggleC=!sexToggleC; renderDailyEditor();">
+                  <span>${sexToggleC ? "☑" : "☐"} ${txt("Incluyó Cunnilingus (C)", "Incluyó Auditoría Táctil (C)")}</span>
+                </label>
+              </div>
+              <div class="ev-controls">
+                <button class="counter-btn" onclick="decEvent('S')" aria-label="Restar S">−</button>
+                <div class="counter-val">${val}</div>
+                <button class="counter-btn plus" style="padding:0 16px; font-size:0.86rem;" onclick="addEvent('S')">+ Añadir S</button>
+              </div>
+              ${sessionsHtml ? `<div class="sex-sessions">${sessionsHtml}</div>` : ""}
+            </div>
+          `;
+        }
+
+        let extra = "";
+        if (t.id === "M") {
+          extra = `<div class="sub-breakdown"><span><strong>${durLabel}:</strong> ${mDur}</span><span><strong>Indep.:</strong> ${mSolo}</span></div>`;
+        } else if (t.id === "C") {
+          extra = `<div class="sub-breakdown"><span><strong>${durLabel}:</strong> ${cDur}</span><span><strong>Indep.:</strong> ${cSolo}</span></div>`;
+        }
+
+        return `
+          <div class="event-card ${val > 0 ? "has-val" : ""}">
+            <div class="ev-head">
+              <div class="ev-title">
+                <span class="ev-badge" style="background:${t.color}">${t.id}</span>
+                <span>${t.icon || ""} ${getTypeLabel(t)}</span>
+              </div>
+            </div>
+            <div class="ev-controls">
+              <button class="counter-btn" onclick="decEvent('${t.id}')" aria-label="Restar ${t.id}">−</button>
+              <div class="counter-val">${val}</div>
+              <button class="counter-btn plus" onclick="addEvent('${t.id}')" aria-label="Sumar ${t.id}">+</button>
+            </div>
+            ${extra}
+          </div>
+        `;
+      }).join("");
+
+      const noteIn = document.getElementById("dayNoteInput");
+      const msChk = document.getElementById("dayMilestoneCheck");
+      noteIn.value = rec.note || "";
+      msChk.checked = !!rec.milestone;
+      document.getElementById("milestonePill").classList.toggle("checked", msChk.checked);
+    }
+
+    // =========================================================================
+    // 5. PANEL PRINCIPAL: KPIs Y HEATMAP
+    // =========================================================================
+    function computeYearStats(year) {
+      const yRecs = getYearRecords(year);
+      const dates = Object.keys(yRecs).sort();
+      const totalDaysInYear = isLeapYear(year) ? 366 : 365;
+      const todayISO = getLocalTodayISO();
+      const curYear = new Date().getFullYear();
+
+      let observedDays = totalDaysInYear;
+      if (year === curYear) {
+        const start = new Date(`${year}-01-01T12:00:00`);
+        const now = new Date(`${todayISO}T12:00:00`);
+        observedDays = Math.max(1, Math.floor((now - start) / 86400000) + 1);
+      }
+
+      const totalsByType = {};
+      state.eventTypes.forEach(t => totalsByType[t.id] = 0);
+
+      let totalEvents = 0, activeDays = 0, partnerEvents = 0, indEvents = 0;
+      let partnerDays = 0, sSessions = 0, sWithM = 0, sWithC = 0, sWithBoth = 0, sOnly = 0;
+      let mDuringS = 0, cDuringS = 0;
+
+      dates.forEach(d => {
+        const r = yRecs[d];
+        const counts = r.counts || {};
+        let daySum = 0, dayPartner = false;
+        Object.entries(counts).forEach(([id, v]) => {
+          if (v > 0) {
+            totalsByType[id] = (totalsByType[id] || 0) + v;
+            totalEvents += v;
+            daySum += v;
+            const t = getTypeById(id);
+            if (t && t.isPartner) { partnerEvents += v; dayPartner = true; }
+            else indEvents += v;
+          }
+        });
+        if (daySum > 0) activeDays++;
+        if (dayPartner) partnerDays++;
+
+        const sd = Array.isArray(r.sexDetails) ? r.sexDetails : [];
+        const sCount = counts.S || 0;
+        sd.forEach(item => {
+          sSessions++;
+          if (item.withM) mDuringS++;
+          if (item.withC) cDuringS++;
+          if (item.withM && item.withC) sWithBoth++;
+          else if (item.withM) sWithM++;
+          else if (item.withC) sWithC++;
+          else sOnly++;
+        });
+        if (sCount > sd.length) {
+          const diff = sCount - sd.length;
+          sSessions += diff;
+          sOnly += diff;
+        }
+      });
+
+      const sPrelimPct = sSessions > 0 ? ((sWithM + sWithC + sWithBoth) / sSessions) * 100 : 0;
+      return {
+        yRecs, dates, totalDaysInYear, observedDays, totalsByType,
+        totalEvents, activeDays, partnerEvents, indEvents, partnerDays,
+        sSessions, sWithM, sWithC, sWithBoth, sOnly, mDuringS, cDuringS, sPrelimPct
+      };
+    }
+
+    function renderPanel() {
+      renderDailyEditor();
+      const st = computeYearStats(selectedYear);
+      document.getElementById("emptyNotice").style.display = st.totalEvents === 0 ? "flex" : "none";
+
+      const activePct = st.observedDays > 0 ? ((st.activeDays / st.observedDays) * 100).toFixed(1) : "0.0";
+      const partnerPct = st.totalEvents > 0 ? ((st.partnerEvents / st.totalEvents) * 100).toFixed(1) : "0.0";
+      const totalS = st.totalsByType.S || 0;
+
+      document.getElementById("panelKpis").innerHTML = `
+        <div class="kpi-card">
+          <div class="kpi-lbl">Total Eventos (${selectedYear})</div>
+          <div class="kpi-val">${st.totalEvents}</div>
+          <div class="kpi-sub">${st.partnerEvents} ${txt("pareja", "equipo")} · ${st.indEvents} ${txt("indiv.", "autón.")}</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-lbl">Días Activos</div>
+          <div class="kpi-val">${st.activeDays} <span style="font-size:1rem;color:var(--muted);">(${activePct}%)</span></div>
+          <div class="kpi-sub">Sobre ${st.observedDays} días observados</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-lbl">Ratio ${txt("Pareja", "Equipo")}</div>
+          <div class="kpi-val">${partnerPct}%</div>
+          <div class="kpi-sub">${st.partnerDays} días con actividad conjunta</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-lbl">${txt("Sexo (S) y Prelim.", "Reuniones (S)")}</div>
+          <div class="kpi-val">${totalS}</div>
+          <div class="kpi-sub">${st.sPrelimPct.toFixed(0)}% con M y/o C (${txt("Durante el S", "En Reunión")})</div>
+        </div>
+      `;
+      renderHeatmap();
+    }
+
+    function setHmFilter(f, btn) {
+      hmFilter = f;
+      document.querySelectorAll("#hmFilterBtns button").forEach(b => b.classList.remove("active"));
+      if (btn) btn.classList.add("active");
+      renderHeatmap();
+    }
+
+    function renderHeatmap() {
+      const grid = document.getElementById("hmGrid");
+      const monthsBar = document.getElementById("hmMonths");
+      const tooltip = document.getElementById("hmTooltip");
+      document.getElementById("hmTitle").textContent = `Mapa de Calor Anual · ${selectedYear}`;
+
+      grid.innerHTML = "";
+      monthsBar.innerHTML = "<span></span>";
+
+      const daysInYear = isLeapYear(selectedYear) ? 366 : 365;
+      const start = new Date(`${selectedYear}-01-01T12:00:00`);
+      const offset = (start.getDay() + 6) % 7; // Lunes = 0
+      const cols = 53;
+      const cells = Array.from({ length: 7 }, () => Array(cols).fill(null));
+      const monthFirstCol = {};
+
+      for (let i = 0; i < daysInYear; i++) {
+        const d = new Date(start.getTime() + i * 86400000);
+        const pos = offset + i;
+        const c = Math.floor(pos / 7);
+        const r = pos % 7;
+        const iso = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+        if (monthFirstCol[d.getMonth()] === undefined) monthFirstCol[d.getMonth()] = c;
+        if (c < cols) cells[r][c] = { iso, d };
+      }
+
+      for (let c = 0; c < cols; c++) {
+        const sp = document.createElement("span");
+        const m = Object.keys(monthFirstCol).find(k => monthFirstCol[k] === c);
+        sp.textContent = m !== undefined ? MONTHS_ES[m] : "";
+        monthsBar.appendChild(sp);
+      }
+
+      const palette = state.officeMode
+        ? ["#EAE6F0", "#D1C4E9", "#B39DDB", "#9575CD", "#6A5B82"]
+        : ["#F5E6EC", "#F8BBD0", "#F48FB1", "#EC407A", "#C2185B"];
+
+      for (let r = 0; r < 7; r++) {
+        const dl = document.createElement("div");
+        dl.className = "hm-dlbl";
+        dl.textContent = DAYS_MON[r];
+        grid.appendChild(dl);
+
+        for (let c = 0; c < cols; c++) {
+          const item = cells[r][c];
+          const div = document.createElement("div");
+          if (!item) { div.className = "hm-cell empty"; grid.appendChild(div); continue; }
+
+          div.className = "hm-cell";
+          const rec = state.records[item.iso];
+          let val = 0;
+          if (rec && rec.counts) {
+            Object.entries(rec.counts).forEach(([id, v]) => {
+              if (hmFilter === "all") val += v;
+              else if (hmFilter === "S" && id === "S") val += v;
+              else if (hmFilter === "P" && id === "P") val += v;
+              else if (hmFilter === "partner") {
+                const t = getTypeById(id);
+                if (t && t.isPartner) val += v;
+              }
+            });
+          }
+
+          if (val > 0) {
+            const lvl = val >= 4 ? 4 : val;
+            div.style.background = palette[lvl];
+          }
+          if (rec && rec.milestone) div.classList.add("milestone");
+          if (item.iso === activeDate) div.classList.add("selected");
+
+          div.onclick = () => {
+            setActiveDate(item.iso);
+            document.getElementById("dailyEditorCard").scrollIntoView({ behavior: "smooth", block: "start" });
+          };
+
+          div.addEventListener("mousemove", (e) => {
+            let desc = "Sin actividad registrada";
+            if (rec && rec.counts && Object.keys(rec.counts).length) {
+              desc = Object.entries(rec.counts).map(([k, v]) => `${v}${k}`).join(" · ");
+              const sd = rec.sexDetails || [];
+              const mD = sd.filter(x => x.withM).length;
+              const cD = sd.filter(x => x.withC).length;
+              if (mD || cD) {
+                desc += `<br><span style="color:#FFD6E7;">${txt("Durante el S", "En Reunión")}: ${mD ? mD + "M " : ""}${cD ? cD + "C" : ""}</span>`;
+              }
+            }
+            const noteLine = rec && rec.note ? `<br><em>"${rec.note}"</em>` : "";
+            const msLine = rec && rec.milestone ? `<br><span style="color:#FFD54F;">⭐ Hito especial</span>` : "";
+            tooltip.innerHTML = `<strong>${DAYS_ES[item.d.getDay()]} ${item.iso}</strong><br>${desc}${noteLine}${msLine}`;
+            tooltip.style.left = Math.min(e.clientX + 12, window.innerWidth - 270) + "px";
+            tooltip.style.top = Math.max(8, e.clientY - 56) + "px";
+            tooltip.style.opacity = "1";
+          });
+          div.addEventListener("mouseleave", () => { tooltip.style.opacity = "0"; });
+          grid.appendChild(div);
+        }
+      }
+    }
+
+    // =========================================================================
+    // 6. SECCIÓN 2: TENDENCIAS
+    // =========================================================================
+    function setTrendMode(m) {
+      trendMode = m;
+      document.getElementById("btnTrendAll").classList.toggle("active", m === "all");
+      document.getElementById("btnTrendPartner").classList.toggle("active", m === "partner");
+      renderTendencias();
+    }
+
+    function renderTendencias() {
+      const st = computeYearStats(selectedYear);
+      const types = trendMode === "partner" ? state.eventTypes.filter(t => t.isPartner) : state.eventTypes;
+
+      // 1. Mensual apilado
+      const datasets = types.map(t => {
+        const arr = Array(12).fill(0);
+        Object.entries(st.yRecs).forEach(([d, r]) => {
+          const m = parseInt(d.slice(5, 7), 10) - 1;
+          arr[m] += (r.counts && r.counts[t.id]) ? r.counts[t.id] : 0;
+        });
+        return { label: `${t.id} (${getTypeLabel(t)})`, data: arr, backgroundColor: t.color, borderRadius: 4 };
+      });
+
+      destroyChart("monthly");
+      charts.monthly = new Chart(document.getElementById("chartMonthly"), {
+        type: "bar",
+        data: { labels: MONTHS_ES, datasets },
+        options: {
+          responsive: true, maintainAspectRatio: false,
+          scales: { x: { stacked: true, grid: { display: false } }, y: { stacked: true, beginAtZero: true } },
+          plugins: { legend: { position: "top", labels: { boxWidth: 11, font: { size: 11 } } } }
+        }
+      });
+
+      // 2. Distribución por tipo
+      const distLabels = state.eventTypes.map(t => `${t.id} · ${getTypeLabel(t)}`);
+      const distData = state.eventTypes.map(t => st.totalsByType[t.id] || 0);
+      const distColors = state.eventTypes.map(t => t.color);
+
+      destroyChart("dist");
+      charts.dist = new Chart(document.getElementById("chartDist"), {
+        type: "doughnut",
+        data: { labels: distLabels, datasets: [{ data: distData.some(v => v > 0) ? distData : [1], backgroundColor: distData.some(v => v > 0) ? distColors : ["#EFE5EA"] }] },
+        options: {
+          responsive: true, maintainAspectRatio: false, cutout: "58%",
+          plugins: { legend: { position: "right", labels: { boxWidth: 11, font: { size: 11 } } } }
+        }
+      });
+
+      // 3. M y C: Durante el S vs Independiente
+      const mTotal = st.totalsByType.M || 0;
+      const cTotal = st.totalsByType.C || 0;
+      const mSolo = Math.max(0, mTotal - st.mDuringS);
+      const cSolo = Math.max(0, cTotal - st.cDuringS);
+
+      destroyChart("mc");
+      charts.mc = new Chart(document.getElementById("chartMC"), {
+        type: "bar",
+        data: {
+          labels: [getTypeLabel(getTypeById("M")) + " (M)", getTypeLabel(getTypeById("C")) + " (C)"],
+          datasets: [
+            { label: txt("Durante el S", "En Reunión"), data: [st.mDuringS, st.cDuringS], backgroundColor: "#C2185B", borderRadius: 6 },
+            { label: "Independiente", data: [mSolo, cSolo], backgroundColor: "#CE93D8", borderRadius: 6 }
+          ]
+        },
+        options: {
+          responsive: true, maintainAspectRatio: false,
+          scales: { x: { stacked: true, grid: { display: false } }, y: { stacked: true, beginAtZero: true } }
+        }
+      });
+
+      // 4. Desglose de sesiones de S
+      destroyChart("sexPrelim");
+      const hasS = st.sSessions > 0;
+      charts.sexPrelim = new Chart(document.getElementById("chartSexPrelim"), {
+        type: "doughnut",
+        data: {
+          labels: ["Solo S", "Con M", "Con C", "Con M + C"],
+          datasets: [{
+            data: hasS ? [st.sOnly, st.sWithM, st.sWithC, st.sWithBoth] : [1],
+            backgroundColor: hasS ? ["#F48FB1", "#CE93D8", "#FFAB91", "#C2185B"] : ["#EFE5EA"]
+          }]
+        },
+        options: { responsive: true, maintainAspectRatio: false, cutout: "58%", plugins: { legend: { position: "right" } } }
+      });
+
+      // 5. Pareja vs Individual
+      destroyChart("partnerInd");
+      charts.partnerInd = new Chart(document.getElementById("chartPartnerInd"), {
+        type: "bar",
+        data: {
+          labels: ["Eventos", "Días activos"],
+          datasets: [
+            { label: txt("En Pareja", "En Equipo"), data: [st.partnerEvents, st.partnerDays], backgroundColor: "#C2185B", borderRadius: 6 },
+            { label: txt("Individual", "Autónomo"), data: [st.indEvents, Math.max(0, st.activeDays - st.partnerDays)], backgroundColor: "#F48FB1", borderRadius: 6 }
+          ]
+        },
+        options: { responsive: true, maintainAspectRatio: false, scales: { y: { beginAtZero: true } } }
+      });
+    }
+
+    // =========================================================================
+    // 7. SECCIÓN 3: PATRONES Y RACHAS
+    // =========================================================================
+    function renderPatrones() {
+      const st = computeYearStats(selectedYear);
+      const start = new Date(`${selectedYear}-01-01T12:00:00`);
+      const dowTotal = Array(7).fill(0), dowAny = Array(7).fill(0), dowPart = Array(7).fill(0), dowS = Array(7).fill(0);
+      const domTotal = Array(31).fill(0), domAny = Array(31).fill(0), domPart = Array(31).fill(0), domS = Array(31).fill(0);
+      const tTot = [0, 0, 0], tAny = [0, 0, 0], tPart = [0, 0, 0], tS = [0, 0, 0];
+
+      let maxActiveStreak = 0, curActive = 0, maxDrought = 0, curDrought = 0;
+      const sDates = [];
+
+      for (let i = 0; i < st.observedDays; i++) {
+        const d = new Date(start.getTime() + i * 86400000);
+        const iso = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+        const dow = (d.getDay() + 6) % 7;
+        const dom = d.getDate() - 1;
+        const third = dom < 10 ? 0 : (dom < 20 ? 1 : 2);
+
+        dowTotal[dow]++; domTotal[dom]++; tTot[third]++;
+        const r = st.yRecs[iso];
+        let any = false, part = false, hasS = false;
+        if (r && r.counts) {
+          Object.entries(r.counts).forEach(([id, v]) => {
+            if (v > 0) {
+              any = true;
+              if (id === "S") hasS = true;
+              const t = getTypeById(id);
+              if (t && t.isPartner) part = true;
+            }
+          });
+        }
+        if (any) { dowAny[dow]++; domAny[dom]++; tAny[third]++; curActive++; maxActiveStreak = Math.max(maxActiveStreak, curActive); curDrought = 0; }
+        else { curDrought++; maxDrought = Math.max(maxDrought, curDrought); curActive = 0; }
+        if (part) { dowPart[dow]++; domPart[dom]++; tPart[third]++; }
+        if (hasS) { dowS[dow]++; domS[dom]++; tS[third]++; sDates.push(iso); }
+      }
+
+      const pct = (a, b) => b > 0 ? +((a / b) * 100).toFixed(1) : 0;
+
+      destroyChart("dow");
+      charts.dow = new Chart(document.getElementById("chartDow"), {
+        type: "bar",
+        data: {
+          labels: DAYS_MON,
+          datasets: [
+            { label: "Total (%)", data: dowAny.map((v, i) => pct(v, dowTotal[i])), backgroundColor: "#F48FB1", borderRadius: 5 },
+            { label: txt("Pareja (%)", "Equipo (%)"), data: dowPart.map((v, i) => pct(v, dowTotal[i])), backgroundColor: "#B39DDB", borderRadius: 5 },
+            { label: "S (%)", data: dowS.map((v, i) => pct(v, dowTotal[i])), backgroundColor: "#C2185B", borderRadius: 5 }
+          ]
+        },
+        options: { responsive: true, maintainAspectRatio: false, scales: { y: { beginAtZero: true, max: 100 } } }
+      });
+
+      destroyChart("thirds");
+      charts.thirds = new Chart(document.getElementById("chartThirds"), {
+        type: "bar",
+        data: {
+          labels: ["Inicio (1–10)", "Mediados (11–20)", "Final (21–31)"],
+          datasets: [
+            { label: "Total (%)", data: tAny.map((v, i) => pct(v, tTot[i])), backgroundColor: "#F48FB1", borderRadius: 6 },
+            { label: txt("Pareja (%)", "Equipo (%)"), data: tPart.map((v, i) => pct(v, tTot[i])), backgroundColor: "#B39DDB", borderRadius: 6 },
+            { label: "S (%)", data: tS.map((v, i) => pct(v, tTot[i])), backgroundColor: "#C2185B", borderRadius: 6 }
+          ]
+        },
+        options: { responsive: true, maintainAspectRatio: false, scales: { y: { beginAtZero: true, max: 100 } } }
+      });
+
+      destroyChart("dom");
+      charts.dom = new Chart(document.getElementById("chartDom"), {
+        type: "line",
+        data: {
+          labels: Array.from({ length: 31 }, (_, i) => String(i + 1)),
+          datasets: [
+            { label: "Total (%)", data: domAny.map((v, i) => pct(v, domTotal[i])), borderColor: "#F48FB1", backgroundColor: "rgba(244,143,177,0.14)", fill: true, tension: 0.35 },
+            { label: "S (%)", data: domS.map((v, i) => pct(v, domTotal[i])), borderColor: "#C2185B", backgroundColor: "rgba(194,24,91,0.16)", fill: true, tension: 0.35 }
+          ]
+        },
+        options: { responsive: true, maintainAspectRatio: false, scales: { y: { beginAtZero: true, max: 100 } } }
+      });
+
+      // Intervalos entre S
+      const intervals = [];
+      let maxSDrought = 0, maxSDates = "—";
+      for (let i = 1; i < sDates.length; i++) {
+        const diff = Math.round((new Date(sDates[i] + "T12:00:00") - new Date(sDates[i - 1] + "T12:00:00")) / 86400000);
+        intervals.push(diff);
+        if (diff > maxSDrought) { maxSDrought = diff; maxSDates = `${sDates[i - 1]} → ${sDates[i]}`; }
+      }
+      const bins = [0, 0, 0, 0, 0];
+      intervals.forEach(d => {
+        if (d <= 3) bins[0]++; else if (d <= 7) bins[1]++; else if (d <= 14) bins[2]++; else if (d <= 21) bins[3]++; else bins[4]++;
+      });
+
+      destroyChart("intervals");
+      charts.intervals = new Chart(document.getElementById("chartIntervals"), {
+        type: "bar",
+        data: {
+          labels: ["1–3d", "4–7d", "8–14d", "15–21d", "22+d"],
+          datasets: [{ label: "Intervalos", data: bins, backgroundColor: ["#F8BBD0", "#F48FB1", "#C2185B", "#CE93D8", "#FFAB91"], borderRadius: 8 }]
+        },
+        options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true } } }
+      });
+
+      const meanS = intervals.length ? (intervals.reduce((a, b) => a + b, 0) / intervals.length).toFixed(1) : "—";
+      const sortedInt = [...intervals].sort((a, b) => a - b);
+      const medS = sortedInt.length ? sortedInt[Math.floor(sortedInt.length / 2)] : "—";
+
+      document.getElementById("streaksBox").innerHTML = `
+        <div class="sub-breakdown"><span>⏱️ Media entre S:</span><strong>${meanS} días</strong></div>
+        <div class="sub-breakdown"><span>📏 Mediana entre S:</span><strong>${medS} días</strong></div>
+        <div class="sub-breakdown"><span>🔥 Racha máx. días activos:</span><strong>${maxActiveStreak} días</strong></div>
+        <div class="sub-breakdown"><span>🌵 Sequía máx. sin actividad:</span><strong>${maxDrought} días</strong></div>
+        <div class="sub-breakdown"><span>⏳ Sequía máx. sin S:</span><strong>${maxSDrought} días (${maxSDates})</strong></div>
+      `;
+    }
+
+    // =========================================================================
+    // 8. SECCIÓN 4: PROYECCIONES (POISSON)
+    // =========================================================================
+    function setScenario(sc, btn) {
+      projScenario = sc;
+      btn.parentElement.querySelectorAll("button").forEach(b => b.classList.remove("active"));
+      btn.classList.add("active");
+      renderProyecciones();
+    }
+
+    function renderProyecciones() {
+      const st = computeYearStats(selectedYear);
+      const remDays = Math.max(0, st.totalDaysInYear - st.observedDays);
+      document.getElementById("eoyTitle").textContent = `Predicción hasta Fin de Año (${selectedYear})`;
+      document.getElementById("eoyDaysBadge").textContent = `${remDays} días restantes`;
+      document.getElementById("nextYearTitle").textContent = `Proyección ${selectedYear + 1} (365 días)`;
+
+      const eoyLabels = [], eoyProbs = [], eoyColors = [];
+      let eoyRows = "";
+
+      const nyLabels = [], nyVals = [], nyColors = [];
+      let nyRows = "";
+
+      const multPartner = projScenario === "conservative" ? 0.70 : (projScenario === "optimistic" ? 1.25 : 1.0);
+
+      state.eventTypes.forEach(t => {
+        const count = st.totalsByType[t.id] || 0;
+        const ratePerDay = st.observedDays > 0 ? count / st.observedDays : 0;
+        const lam = ratePerDay * remDays;
+        const prob = remDays > 0 ? (1 - Math.exp(-lam)) * 100 : 0;
+
+        eoyLabels.push(t.id);
+        eoyProbs.push(+prob.toFixed(1));
+        eoyColors.push(t.color);
+        eoyRows += `<tr><td><strong>${t.id}</strong> · ${getTypeLabel(t)}</td><td>${lam.toFixed(2)}</td><td><strong>${prob.toFixed(1)}%</strong></td></tr>`;
+
+        const nyAnnual = ratePerDay * 365 * (t.isPartner ? multPartner : 1.0);
+        nyLabels.push(t.id);
+        nyVals.push(+nyAnnual.toFixed(1));
+        nyColors.push(t.color);
+        nyRows += `<tr><td><strong>${t.id}</strong> · ${getTypeLabel(t)}</td><td><strong>${nyAnnual.toFixed(1)}</strong></td><td>${(nyAnnual / 4).toFixed(1)} / trim.</td></tr>`;
+      });
+
+      document.getElementById("eoyTableBody").innerHTML = eoyRows;
+      document.getElementById("nextYearTableBody").innerHTML = nyRows;
+
+      destroyChart("eoy");
+      charts.eoy = new Chart(document.getElementById("chartEoy"), {
+        type: "bar",
+        data: { labels: eoyLabels, datasets: [{ label: "P(≥ 1) %", data: eoyProbs, backgroundColor: eoyColors, borderRadius: 8 }] },
+        options: { indexAxis: "y", responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { x: { beginAtZero: true, max: 100 } } }
+      });
+
+      destroyChart("nextYear");
+      charts.nextYear = new Chart(document.getElementById("chartNextYear"), {
+        type: "bar",
+        data: { labels: nyLabels, datasets: [{ label: `Estimado ${selectedYear + 1}`, data: nyVals, backgroundColor: nyColors, borderRadius: 8 }] },
+        options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true } } }
+      });
+    }
+
+    // =========================================================================
+    // 9. SECCIÓN 5: GESTIÓN, JSON EXPORT/IMPORT E HISTORIAL
+    // =========================================================================
+    function exportJSON() {
+      const payload = {
+        app: "ONC",
+        version: "1.0",
+        exportedAt: new Date().toISOString(),
+        eventTypes: state.eventTypes,
+        records: state.records
+      };
+      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `onc_backup_${getLocalTodayISO()}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast("✅ Archivo JSON exportado correctamente.");
+    }
+
+    function importJSONFile(file) {
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        try {
+          const data = JSON.parse(e.target.result);
+          if (!data || typeof data !== "object" || !data.records || typeof data.records !== "object") {
+            showToast("❌ Archivo JSON inválido: falta la clave 'records'.");
+            return;
+          }
+          const mode = document.querySelector('input[name="importMode"]:checked').value;
+          if (mode === "replace") {
+            state.eventTypes = Array.isArray(data.eventTypes) && data.eventTypes.length ? data.eventTypes : structuredClone(DEFAULT_TYPES);
+            state.records = data.records;
+          } else {
+            if (Array.isArray(data.eventTypes)) {
+              data.eventTypes.forEach(t => {
+                if (!state.eventTypes.some(x => x.id === t.id)) state.eventTypes.push(t);
+              });
+            }
+            Object.entries(data.records).forEach(([d, r]) => { state.records[d] = r; });
+          }
+          saveState();
+          // Ajustar año si el actual no tiene datos
+          const curHas = Object.keys(getYearRecords(selectedYear)).length > 0;
+          const importedDates = Object.keys(data.records).sort();
+          if (!curHas && importedDates.length) {
+            selectedYear = parseInt(importedDates[importedDates.length - 1].slice(0, 4), 10);
+          }
+          populateYearSelectors();
+          renderAll();
+          showToast(`✅ Importación completada: ${importedDates.length} días procesados (${mode === "replace" ? "reemplazo" : "fusión"}).`);
+        } catch (err) {
+          showToast("❌ Error al leer el JSON: formato incorrecto.");
+        }
+      };
+      reader.readAsText(file);
+    }
+
+    function handleClearAll() {
+      const btn = document.getElementById("btnClearAll");
+      if (!clearConfirmPending) {
+        clearConfirmPending = true;
+        btn.textContent = "⚠️ Pulsa otra vez para confirmar";
+        clearTimer = setTimeout(() => {
+          clearConfirmPending = false;
+          btn.textContent = "🗑️ Vaciar todos los datos";
+        }, 4000);
+        return;
+      }
+      clearTimeout(clearTimer);
+      clearConfirmPending = false;
+      btn.textContent = "🗑️ Vaciar todos los datos";
+      state.records = {};
+      state.eventTypes = structuredClone(DEFAULT_TYPES);
+      saveState();
+      populateYearSelectors();
+      renderAll();
+      showToast("🧹 Todos los datos han sido eliminados.");
+    }
+
+    function renderGestion() {
+      // Swatches
+      const sw = document.getElementById("colorSwatches");
+      const curColor = document.getElementById("ntColor").value;
+      sw.innerHTML = PASTEL_SWATCHES.map(c => `<button type="button" class="swatch ${c.toLowerCase() === curColor.toLowerCase() ? "active" : ""}" style="background:${c}" onclick="document.getElementById('ntColor').value='${c}'; renderGestion();"></button>`).join("");
+
+      // Tabla de tipos
+      document.getElementById("typesTableBody").innerHTML = state.eventTypes.map(t => `
+        <tr>
+          <td><span class="ev-badge" style="background:${t.color}">${t.id}</span></td>
+          <td><strong>${t.icon || ""} ${t.name}</strong></td>
+          <td>${t.officeName || "—"}</td>
+          <td>${t.isPartner ? txt("Pareja", "Equipo") : txt("Individual", "Autónomo")}</td>
+          <td><span style="display:inline-block;width:16px;height:16px;border-radius:4px;background:${t.color};vertical-align:middle;"></span></td>
+          <td>
+            ${CORE_IDS.includes(t.id)
+              ? `<span style="font-size:0.72rem;color:var(--muted);">Básico</span>`
+              : `<button class="btn btn-sm btn-danger" onclick="deleteEventType('${t.id}')">Eliminar</button>`}
+          </td>
+        </tr>
+      `).join("");
+
+      // Filtro de historial
+      const fSel = document.getElementById("histTypeFilter");
+      const prevF = fSel.value || "all";
+      fSel.innerHTML = `<option value="all">Todos los actos</option>` + state.eventTypes.map(t => `<option value="${t.id}">${t.id} · ${getTypeLabel(t)}</option>`).join("");
+      fSel.value = prevF;
+      renderHistoryTable();
+    }
+
+    function deleteEventType(id) {
+      if (CORE_IDS.includes(id)) return;
+      state.eventTypes = state.eventTypes.filter(t => t.id !== id);
+      saveState();
+      renderAll();
+      showToast(`🗑️ Tipo ${id} eliminado.`);
+    }
+
+    function renderHistoryTable() {
+      const q = (document.getElementById("histSearch").value || "").trim().toLowerCase();
+      const typeF = document.getElementById("histTypeFilter").value;
+      const msOnly = document.getElementById("histMilestoneOnly").checked;
+      document.getElementById("histMilestonePill").classList.toggle("checked", msOnly);
+
+      const dates = Object.keys(state.records).sort().reverse();
+      let rows = "";
+      dates.forEach(d => {
+        const r = state.records[d];
+        if (msOnly && !r.milestone) return;
+        if (typeF !== "all" && !(r.counts && r.counts[typeF] > 0)) return;
+        const actsStr = Object.entries(r.counts || {}).map(([k, v]) => `${v}${k}`).join(" ");
+        if (q && !`${d} ${r.note || ""} ${actsStr}`.toLowerCase().includes(q)) return;
+
+        const badges = Object.entries(r.counts || {}).map(([k, v]) => {
+          const t = getTypeById(k);
+          return `<span class="ev-badge" style="background:${t ? t.color : '#888'};margin-right:4px;">${v}${k}</span>`;
+        }).join("");
+        rows += `
+          <tr>
+            <td><strong>${d}</strong> ${r.milestone ? "⭐" : ""}</td>
+            <td>${badges || "—"}</td>
+            <td>${r.note || "—"}</td>
+            <td><button class="btn btn-sm" onclick="editFromHistory('${d}')">Editar</button></td>
+          </tr>
+        `;
+      });
+
+      document.getElementById("historyTableBody").innerHTML = rows || `<tr><td colspan="4" style="text-align:center;padding:18px;">Sin registros que coincidan con el filtro.</td></tr>`;
+    }
+
+    function editFromHistory(d) {
+      setActiveDate(d);
+      switchSection("panel");
+    }
+
+    // =========================================================================
+    // 10. RENDER GLOBAL Y EVENT LISTENERS
+    // =========================================================================
+    function renderActiveSection() {
+      if (activeSection === "panel") renderPanel();
+      else if (activeSection === "tendencias") renderTendencias();
+      else if (activeSection === "patrones") renderPatrones();
+      else if (activeSection === "proyecciones") renderProyecciones();
+      else if (activeSection === "gestion") renderGestion();
+    }
+
+    function renderAll() {
+      renderPanel();
+      if (activeSection !== "panel") renderActiveSection();
+    }
+
+    window.addEventListener("DOMContentLoaded", () => {
+      loadState();
+      populateYearSelectors();
+      applyOfficeMode();
+
+      // Navegación
+      document.querySelectorAll(".nav-btn, .m-nav-btn").forEach(b => {
+        b.onclick = () => switchSection(b.dataset.sec);
+      });
+
+      // Selectores de año
+      ["sYearSelect", "mYearSelect"].forEach(id => {
+        document.getElementById(id).addEventListener("change", (e) => {
+          selectedYear = parseInt(e.target.value, 10);
+          populateYearSelectors();
+          renderActiveSection();
+        });
+      });
+
+      // Modo Oficina
+      document.getElementById("sOfficeBtn").onclick = toggleOfficeMode;
+      document.getElementById("mOfficeBtn").onclick = toggleOfficeMode;
+
+      // Fecha y Nota
+      document.getElementById("activeDateInput").addEventListener("change", (e) => {
+        if (e.target.value) setActiveDate(e.target.value);
+      });
+      document.getElementById("dayNoteInput").addEventListener("input", (e) => {
+        const rec = getRecord(activeDate);
+        rec.note = e.target.value;
+        setRecord(activeDate, rec);
+      });
+      document.getElementById("dayMilestoneCheck").addEventListener("change", (e) => {
+        const rec = getRecord(activeDate);
+        rec.milestone = e.target.checked;
+        setRecord(activeDate, rec);
+        document.getElementById("milestonePill").classList.toggle("checked", e.target.checked);
+        renderHeatmap();
+      });
+
+      // Nuevo tipo de evento
+      document.getElementById("ntPartner").addEventListener("change", (e) => {
+        document.getElementById("ntPartnerPill").classList.toggle("checked", e.target.checked);
+      });
+      document.getElementById("newTypeForm").addEventListener("submit", (e) => {
+        e.preventDefault();
+        const id = document.getElementById("ntId").value.trim().toUpperCase();
+        const name = document.getElementById("ntName").value.trim();
+        const officeName = document.getElementById("ntOffice").value.trim() || `Proyecto ${id}`;
+        const icon = document.getElementById("ntIcon").value.trim() || "✨";
+        const color = document.getElementById("ntColor").value;
+        const isPartner = document.getElementById("ntPartner").checked;
+        if (!id || !name) return;
+        if (state.eventTypes.some(t => t.id.toUpperCase() === id)) {
+          showToast("⚠️ Ya existe un tipo con esa sigla.");
+          return;
+        }
+        state.eventTypes.push({ id, name, officeName, color, isPartner, isCore: false, icon });
+        saveState();
+        e.target.reset();
+        document.getElementById("ntIcon").value = "✨";
+        document.getElementById("ntColor").value = "#F48FB1";
+        document.getElementById("ntPartner").checked = true;
+        document.getElementById("ntPartnerPill").classList.add("checked");
+        renderAll();
+        showToast(`✅ Tipo ${id} (${name}) creado.`);
+      });
+
+      // Filtros de historial
+      document.getElementById("histSearch").addEventListener("input", renderHistoryTable);
+      document.getElementById("histTypeFilter").addEventListener("change", renderHistoryTable);
+      document.getElementById("histMilestoneOnly").addEventListener("change", renderHistoryTable);
+
+      // Drag & Drop JSON
+      const dz = document.getElementById("dropzone");
+      const fi = document.getElementById("jsonFileInput");
+      dz.onclick = () => fi.click();
+      fi.onchange = (e) => { if (e.target.files[0]) importJSONFile(e.target.files[0]); fi.value = ""; };
+      dz.addEventListener("dragover", (e) => { e.preventDefault(); dz.classList.add("dragover"); });
+      dz.addEventListener("dragleave", () => dz.classList.remove("dragover"));
+      dz.addEventListener("drop", (e) => {
+        e.preventDefault();
+        dz.classList.remove("dragover");
+        if (e.dataTransfer.files[0]) importJSONFile(e.dataTransfer.files[0]);
+      });
+
+      setActiveDate(activeDate);
+    });
+  </script>
+</body>
+</html>
